@@ -23,7 +23,9 @@
         press.allowedTouchTypes = NSTouchTypeMaskDirect;
         press.minimumPressDuration = 0.45;
         press.allowableMovement = 10;
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 270000
         press.cancellableByScrollGesture = YES;                // a finger that starts scrolling is not a press
+#endif
         [view addGestureRecognizer:press];
     }
 }

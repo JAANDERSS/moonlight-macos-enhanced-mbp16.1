@@ -2,7 +2,7 @@ name: Build and Release
 
 on:
   push:
-    branches: [master, main, 'feat/**']
+    branches: [master, main]
     tags:
       - 'v*'
   pull_request:

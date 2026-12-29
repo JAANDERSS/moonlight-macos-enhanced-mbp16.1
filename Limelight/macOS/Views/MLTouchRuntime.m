@@ -435,10 +435,12 @@ typedef NS_ENUM(NSInteger, MLTouchDotState) {
     [view addGestureRecognizer:recognizer];
     _recognizer = recognizer;
     _installed = YES;
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 270000
     if (@available(macOS 27.0, *)) {
         // A second finger on a control (edge menu) must still be able to press it while a finger is on the picture.
         view.exclusiveGestureBehavior = NSViewExclusiveGestureBehaviorNotExclusive;
     }
+#endif
 }
 
 - (BOOL)pointBelongsToPicture:(NSPoint)point {

@@ -13,6 +13,7 @@
 #import "ServerInfoResponse.h"
 #import "AppListResponse.h"
 #import "IdManager.h"
+#import "MLTouchSDKCompat.h"
 #import "LatencyProbe.h"
 #import "StreamingSessionManager.h"
 #import "AppsWorkspaceViewController.h"
