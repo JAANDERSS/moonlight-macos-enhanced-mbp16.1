@@ -2206,3 +2206,14 @@
 "No administrator authorization response was received. Please try again." = "No administrator authorization response was received. Please try again.";
 "Administrator authorization did not complete. Confirm that this account has administrator privileges and try again." = "Administrator authorization did not complete. Confirm that this account has administrator privileges and try again.";
 "The system blocked the administrator authorization request." = "The system blocked the administrator authorization request.";
+"Decode Frames Immediately" = "Decode Frames Immediately";
+"Immediate decode detail" = "Decodes each frame when it arrives instead of waiting for the next screen refresh. Lowers latency; turn it off if the picture stutters on an unstable network. Not used with V-Sync, a high buffer or frame interpolation. Applies to the next stream.";
+"Graphics Processor" = "Graphics Processor";
+"Render With" = "Render With";
+"GPU driving the display" = "GPU driving the display";
+"Integrated GPU (cooler)" = "Integrated GPU (cooler)";
+"Discrete GPU (faster)" = "Discrete GPU (faster)";
+"Render GPU detail" = "The GPU that already drives the display avoids copying each frame between GPUs. Applies to the next stream.";
+"Toggle Statistics" = "Toggle Statistics";
+"Exit Stream" = "Exit Stream";
+"Reconnect" = "Reconnect";

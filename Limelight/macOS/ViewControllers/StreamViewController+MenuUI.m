@@ -2698,6 +2698,10 @@ static NSArray<NSNumber *> *bitrateStepsArray(void) {
              @12, @15, @18, @20, @25, @30, @40, @50, @60, @70, @80, @90, @100, @120, @150];
 }
 
++ (NSArray<NSNumber *> *)streamBitrateSteps {
+    return bitrateStepsArray();
+}
+
 - (void)updateBitrateSliderPosition:(NSInteger)currentKbps {
     NSArray *steps = bitrateStepsArray();
     NSInteger index = 0;

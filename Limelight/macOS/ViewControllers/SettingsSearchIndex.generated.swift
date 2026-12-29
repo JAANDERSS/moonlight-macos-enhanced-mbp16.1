@@ -77,6 +77,7 @@ extension SettingsSearchIndex {
     SettingsSearchEntry(id: "video/Quality Enhancement/VT Low-Latency Super Resolution", pane: .video, kind: .row, sectionKey: "Quality Enhancement", titleKey: "VT Low-Latency Super Resolution", detailKey: "VT Low-Latency Super Resolution detail", keywords: []),
     SettingsSearchEntry(id: "video/Quality Enhancement/VT Low-Latency Frame Interpolation", pane: .video, kind: .row, sectionKey: "Quality Enhancement", titleKey: "VT Low-Latency Frame Interpolation", detailKey: "VT Low-Latency Frame Interpolation detail", keywords: []),
     SettingsSearchEntry(id: "video/Quality Enhancement/VT Quality Super Resolution", pane: .video, kind: .row, sectionKey: "Quality Enhancement", titleKey: "VT Quality Super Resolution", detailKey: "VT Quality Super Resolution detail", keywords: []),
+    SettingsSearchEntry(id: "video/Graphics Processor/Render With", pane: .video, kind: .row, sectionKey: "Graphics Processor", titleKey: "Render With", detailKey: nil, keywords: []),
     SettingsSearchEntry(id: "video/Advanced Video Settings/Max Brightness", pane: .video, kind: .row, sectionKey: "Advanced Video Settings", titleKey: "Max Brightness", detailKey: nil, keywords: []),
     SettingsSearchEntry(id: "video/Advanced Video Settings/Min Brightness", pane: .video, kind: .row, sectionKey: "Advanced Video Settings", titleKey: "Min Brightness", detailKey: nil, keywords: []),
     SettingsSearchEntry(id: "video/Advanced Video Settings/Max Average Brightness", pane: .video, kind: .row, sectionKey: "Advanced Video Settings", titleKey: "Max Average Brightness", detailKey: nil, keywords: []),
@@ -84,6 +85,7 @@ extension SettingsSearchIndex {
     SettingsSearchEntry(id: "video/Advanced Video Settings/HLG Viewing Environment", pane: .video, kind: .row, sectionKey: "Advanced Video Settings", titleKey: "HLG Viewing Environment", detailKey: nil, keywords: ["Auto", "Reference", "Dim Room", "Office", "Bright Room"]),
     SettingsSearchEntry(id: "video/Advanced Video Settings/Display Sync", pane: .video, kind: .row, sectionKey: "Advanced Video Settings", titleKey: "Display Sync", detailKey: nil, keywords: ["Auto", "On", "Off"]),
     SettingsSearchEntry(id: "video/Advanced Video Settings/Allow Drawable Timeout", pane: .video, kind: .row, sectionKey: "Advanced Video Settings", titleKey: "Allow Drawable Timeout", detailKey: nil, keywords: ["Auto", "On", "Off"]),
+    SettingsSearchEntry(id: "video/Frame Pacing/Decode Frames Immediately", pane: .video, kind: .row, sectionKey: "Frame Pacing", titleKey: "Decode Frames Immediately", detailKey: "Immediate decode detail", keywords: []),
     SettingsSearchEntry(id: "video/Frame Pacing/Pacing", pane: .video, kind: .row, sectionKey: "Frame Pacing", titleKey: "Pacing", detailKey: nil, keywords: ["Lowest Latency", "Smoothest Video"]),
     SettingsSearchEntry(id: "video/Frame Pacing/Smoothness / Latency", pane: .video, kind: .row, sectionKey: "Frame Pacing", titleKey: "Smoothness / Latency", detailKey: nil, keywords: []),
     SettingsSearchEntry(id: "video/Frame Pacing/VSync", pane: .video, kind: .row, sectionKey: "Frame Pacing", titleKey: "VSync", detailKey: nil, keywords: []),
@@ -194,6 +196,7 @@ extension SettingsSearchIndex {
     SettingsSearchEntry(id: "keyboard/Mouse Tuning/Touch Input Method", pane: .keyboard, kind: .row, sectionKey: "Mouse Tuning", titleKey: "Touch Input Method", detailKey: nil, keywords: ["Native Multi-Touch", "Touchpad Mode", "Direct Tap"]),
     SettingsSearchEntry(id: "keyboard/Mouse Tuning/Open Control Center", pane: .keyboard, kind: .row, sectionKey: "Mouse Tuning", titleKey: "Open Control Center", detailKey: nil, keywords: ["Hold five fingers"]),
     SettingsSearchEntry(id: "keyboard/Shortcut Translation Rules/Shortcut Translation Rules", pane: .keyboard, kind: .section, sectionKey: "Shortcut Translation Rules", titleKey: "Shortcut Translation Rules", detailKey: nil, keywords: []),
+    SettingsSearchEntry(id: "keyboard/System Shortcut Pass-Through/System Shortcut Pass-Through", pane: .keyboard, kind: .section, sectionKey: "System Shortcut Pass-Through", titleKey: "System Shortcut Pass-Through", detailKey: nil, keywords: []),
     SettingsSearchEntry(id: "keyboard/Stream Shortcuts/Stream Shortcuts", pane: .keyboard, kind: .section, sectionKey: "Stream Shortcuts", titleKey: "Stream Shortcuts", detailKey: nil, keywords: []),
   ]
 
@@ -230,6 +233,7 @@ extension SettingsSearchIndex {
     SettingsSearchEntry(id: "app/Network Compatibility/Automatically Discover New Hosts", pane: .app, kind: .row, sectionKey: "Network Compatibility", titleKey: "Automatically Discover New Hosts", detailKey: nil, keywords: []),
     SettingsSearchEntry(id: "app/Network Compatibility/Automatically Detect Tailscale", pane: .app, kind: .row, sectionKey: "Network Compatibility", titleKey: "Automatically Detect Tailscale", detailKey: "Automatically Detect Tailscale detail", keywords: []),
     SettingsSearchEntry(id: "app/Network Compatibility/AWDL Stability Helper", pane: .app, kind: .row, sectionKey: "Network Compatibility", titleKey: "AWDL Stability Helper", detailKey: "AWDL Stability Helper detail", keywords: []),
+    SettingsSearchEntry(id: "app/Network Compatibility/AWDL Helper Status", pane: .app, kind: .row, sectionKey: "Network Compatibility", titleKey: "AWDL Helper Status", detailKey: nil, keywords: []),
     SettingsSearchEntry(id: "app/Network Compatibility/Input Monitoring", pane: .app, kind: .row, sectionKey: "Network Compatibility", titleKey: "Input Monitoring", detailKey: "Input Monitoring purpose", keywords: ["Open Settings"]),
     SettingsSearchEntry(id: "app/Network Compatibility/Microphone", pane: .app, kind: .row, sectionKey: "Network Compatibility", titleKey: "Microphone", detailKey: nil, keywords: ["Open Settings"]),
     SettingsSearchEntry(id: "app/Diagnostics/Recording Detail", pane: .app, kind: .row, sectionKey: "Diagnostics", titleKey: "Recording Detail", detailKey: "Recording Detail detail", keywords: ["Normal", "Detailed"]),

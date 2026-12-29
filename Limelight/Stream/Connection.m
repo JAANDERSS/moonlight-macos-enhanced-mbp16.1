@@ -4948,12 +4948,13 @@ static void ConnectionForgetMainThreadContext(Connection *conn) {
     _drCallbacks.setup = DrDecoderSetup;
     _drCallbacks.start = DrStart;
     _drCallbacks.stop = DrStop;
-    _drCallbacks.submitDecodeUnit = config.videoRendererMode == 2 ? DrSubmitDecodeUnit : NULL;
+    const BOOL directSubmission = [VideoDecoderRenderer submitsDirectlyForStreamConfig:config];
+    _drCallbacks.submitDecodeUnit = directSubmission ? DrSubmitDecodeUnit : NULL;
 
 //#if TARGET_OS_IPHONE
     // RFI doesn't work properly with HEVC on iOS 11 with an iPhone SE (at least)
     // It doesnt work on macOS either, tested with Network Link Conditioner.
-    _drCallbacks.capabilities = (config.videoRendererMode == 2 ? CAPABILITY_DIRECT_SUBMIT : CAPABILITY_PULL_RENDERER) |
+    _drCallbacks.capabilities = (directSubmission ? CAPABILITY_DIRECT_SUBMIT : CAPABILITY_PULL_RENDERER) |
                                 CAPABILITY_REFERENCE_FRAME_INVALIDATION_HEVC |
                                 CAPABILITY_REFERENCE_FRAME_INVALIDATION_AV1;
 //#endif

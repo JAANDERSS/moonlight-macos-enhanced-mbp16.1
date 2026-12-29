@@ -735,6 +735,8 @@ static const NSTimeInterval MLStatsOverlayRefreshIntervalSec = 0.5;
 - (void)selectBitrateFromMenu:(NSMenuItem *)sender;
 - (void)handleVolumeSliderChanged:(NSSlider *)sender;
 - (void)updateBitrateSliderPosition:(NSInteger)currentKbps;
+// The Mbps values a bitrate slider steps through; the slider value is an index into them.
++ (NSArray<NSNumber *> *)streamBitrateSteps;
 - (void)handleBitrateSliderChanged:(NSSlider *)sender;
 - (void)handleBitrateInputChanged:(NSTextField *)sender;
 - (void)handleBitrateApplyClicked:(NSButton *)sender;

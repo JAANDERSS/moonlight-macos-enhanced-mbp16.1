@@ -90,6 +90,7 @@ jobs:
         sh tests/input-monitoring-launch/run.sh
         sh tests/rtsp-announce-size/run.sh
         sh tests/fps-meter/run.sh
+        sh tests/direct-submit/run.sh
 
     # Version and tag of a test build come from the commit time; the update check offers a release by build number.
     - name: Test build version and update check tests

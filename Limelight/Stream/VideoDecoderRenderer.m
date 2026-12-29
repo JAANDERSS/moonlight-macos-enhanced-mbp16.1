@@ -7,6 +7,8 @@
 //
 
 #import "VideoDecoderRenderer.h"
+#import "MLGPUSelection.h"
+#import "MLDirectSubmitPolicy.h"
 #include "Limelight-internal.h"
 #include "DynamicHdr.h"
 #include "DolbyVisionConfiguration.h"
@@ -224,10 +226,8 @@ typedef NS_ENUM(NSInteger, MLAllowDrawableTimeoutMode) {
     MLAllowDrawableTimeoutModeOff = 2,
 };
 
-static id<MTLDevice> MLSharedMetalDevice(void);
-static void MLPrewarmSharedMetalPipelines(void);
-static BOOL MLGetSharedMetalPipelines(MTLPixelFormat pixelFormat,
-                                      id<MTLDevice> *deviceOut,
+static BOOL MLGetSharedMetalPipelines(id<MTLDevice> device,
+                                      MTLPixelFormat pixelFormat,
                                       id<MTLComputePipelineState> *computePipelineOut,
                                       id<MTLRenderPipelineState> *blitPipelineOut,
                                       NSError **errorOut);
@@ -720,7 +720,7 @@ static BOOL MLBoolForDrawableTimeoutMode(MLAllowDrawableTimeoutMode mode,
 
 static BOOL MLEnhancedHDRPresentationIsSupported(void)
 {
-    return MLSharedMetalDevice() != nil;
+    return MLMetalIsAvailable();
 }
 
 static CFDataRef MLCreateMasteringDisplayColorVolumeData(const SS_HDR_METADATA *hdrMetadata)
@@ -1151,16 +1151,6 @@ static NSString *const kMetalShaderSource = @"#include <metal_stdlib>\n"
 "    textureRGB.write(float4(rgb, 1.0), gid);\n"
 "}\n";
 
-static id<MTLDevice> MLSharedMetalDevice(void)
-{
-    static id<MTLDevice> sharedDevice = nil;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        sharedDevice = MTLCreateSystemDefaultDevice();
-    });
-    return sharedDevice;
-}
-
 static dispatch_queue_t MLSharedMetalPipelineQueue(void)
 {
     static dispatch_queue_t queue = nil;
@@ -1171,20 +1161,16 @@ static dispatch_queue_t MLSharedMetalPipelineQueue(void)
     return queue;
 }
 
-static dispatch_group_t MLSharedMetalPipelineWarmupGroup(void)
-{
-    static dispatch_group_t group = nil;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        group = dispatch_group_create();
-    });
-    return group;
-}
+// Compiled once per GPU: pipeline states only work on the device that made them.
+@interface MLSharedMetalPipelines : NSObject
+@property (nonatomic, strong) dispatch_group_t warmup;
+@property (nonatomic, strong) id<MTLComputePipelineState> compute;
+@property (nonatomic, copy) NSDictionary<NSNumber *, id<MTLRenderPipelineState>> *blits;
+@property (nonatomic, strong) NSError *error;
+@end
 
-static id<MTLLibrary> sSharedMetalLibrary = nil;
-static id<MTLComputePipelineState> sSharedComputePipelineState = nil;
-static NSMutableDictionary<NSNumber *, id<MTLRenderPipelineState>> *sSharedBlitPipelineStates = nil;
-static NSError *sSharedMetalPipelineError = nil;
+@implementation MLSharedMetalPipelines
+@end
 
 static id<MTLRenderPipelineState> MLCreateBlitPipelineState(id<MTLDevice> device,
                                                             id<MTLLibrary> library,
@@ -1208,90 +1194,92 @@ static id<MTLRenderPipelineState> MLCreateBlitPipelineState(id<MTLDevice> device
     return [device newRenderPipelineStateWithDescriptor:renderDescriptor error:errorOut];
 }
 
-static void MLPrewarmSharedMetalPipelines(void)
+static void MLCompileSharedMetalPipelines(id<MTLDevice> device, MLSharedMetalPipelines *pipelines)
 {
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        dispatch_group_enter(MLSharedMetalPipelineWarmupGroup());
-        dispatch_async(MLSharedMetalPipelineQueue(), ^{
-            @autoreleasepool {
-                id<MTLDevice> device = MLSharedMetalDevice();
-                if (device == nil) {
-                    sSharedMetalPipelineError = [NSError errorWithDomain:@"Moonlight.VideoRenderer"
-                                                                    code:-1
-                                                                userInfo:@{NSLocalizedDescriptionKey: @"Metal device unavailable"}];
-                    dispatch_group_leave(MLSharedMetalPipelineWarmupGroup());
-                    return;
-                }
+    NSError *error = nil;
+    id<MTLLibrary> library = [device newLibraryWithSource:kMetalShaderSource options:nil error:&error];
+    if (library == nil) {
+        pipelines.error = error;
+        return;
+    }
 
-                NSError *error = nil;
-                id<MTLLibrary> library = [device newLibraryWithSource:kMetalShaderSource options:nil error:&error];
-                if (library == nil) {
-                    sSharedMetalPipelineError = error;
-                    dispatch_group_leave(MLSharedMetalPipelineWarmupGroup());
-                    return;
-                }
+    id<MTLFunction> computeFunction = [library newFunctionWithName:@"ycbcrToRgb"];
+    id<MTLComputePipelineState> compute = [device newComputePipelineStateWithFunction:computeFunction error:&error];
+    if (compute == nil) {
+        pipelines.error = error;
+        return;
+    }
 
-                id<MTLFunction> computeFunction = [library newFunctionWithName:@"ycbcrToRgb"];
-                id<MTLComputePipelineState> computePipeline = [device newComputePipelineStateWithFunction:computeFunction error:&error];
-                if (computePipeline == nil) {
-                    sSharedMetalPipelineError = error;
-                    dispatch_group_leave(MLSharedMetalPipelineWarmupGroup());
-                    return;
-                }
+    NSMutableDictionary<NSNumber *, id<MTLRenderPipelineState>> *blits = [NSMutableDictionary dictionary];
+    NSArray<NSNumber *> *pixelFormats = @[
+        @(MTLPixelFormatBGRA8Unorm),
+        @(MTLPixelFormatBGR10A2Unorm),
+        @(MTLPixelFormatRGBA16Float),
+    ];
+    for (NSNumber *pixelFormat in pixelFormats) {
+        id<MTLRenderPipelineState> blit =
+            MLCreateBlitPipelineState(device, library, (MTLPixelFormat)pixelFormat.unsignedIntegerValue, &error);
+        if (blit == nil) {
+            pipelines.error = error;
+            return;
+        }
+        blits[pixelFormat] = blit;
+    }
 
-                NSMutableDictionary<NSNumber *, id<MTLRenderPipelineState>> *blitPipelines = [NSMutableDictionary dictionary];
-                NSArray<NSNumber *> *pixelFormats = @[
-                    @(MTLPixelFormatBGRA8Unorm),
-                    @(MTLPixelFormatBGR10A2Unorm),
-                    @(MTLPixelFormatRGBA16Float),
-                ];
-                for (NSNumber *pixelFormatNumber in pixelFormats) {
-                    MTLPixelFormat pixelFormat = (MTLPixelFormat)pixelFormatNumber.unsignedIntegerValue;
-                    id<MTLRenderPipelineState> pipeline = MLCreateBlitPipelineState(device, library, pixelFormat, &error);
-                    if (pipeline == nil) {
-                        sSharedMetalPipelineError = error;
-                        dispatch_group_leave(MLSharedMetalPipelineWarmupGroup());
-                        return;
-                    }
-                    blitPipelines[pixelFormatNumber] = pipeline;
-                }
-
-                sSharedMetalLibrary = library;
-                sSharedComputePipelineState = computePipeline;
-                sSharedBlitPipelineStates = blitPipelines;
-            }
-
-            dispatch_group_leave(MLSharedMetalPipelineWarmupGroup());
-        });
-    });
+    pipelines.compute = compute;
+    pipelines.blits = blits;
 }
 
-static BOOL MLGetSharedMetalPipelines(MTLPixelFormat pixelFormat,
-                                      id<MTLDevice> *deviceOut,
+static MLSharedMetalPipelines *MLPrewarmSharedMetalPipelines(id<MTLDevice> device)
+{
+    if (device == nil) {
+        return nil;
+    }
+
+    static NSMutableDictionary<NSNumber *, MLSharedMetalPipelines *> *cache = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        cache = [NSMutableDictionary dictionary];
+    });
+
+    @synchronized (cache) {
+        MLSharedMetalPipelines *pipelines = cache[@(device.registryID)];
+        if (pipelines == nil) {
+            pipelines = [[MLSharedMetalPipelines alloc] init];
+            pipelines.warmup = dispatch_group_create();
+            cache[@(device.registryID)] = pipelines;
+            dispatch_group_async(pipelines.warmup, MLSharedMetalPipelineQueue(), ^{
+                @autoreleasepool {
+                    MLCompileSharedMetalPipelines(device, pipelines);
+                }
+            });
+        }
+        return pipelines;
+    }
+}
+
+static BOOL MLGetSharedMetalPipelines(id<MTLDevice> device,
+                                      MTLPixelFormat pixelFormat,
                                       id<MTLComputePipelineState> *computePipelineOut,
                                       id<MTLRenderPipelineState> *blitPipelineOut,
                                       NSError **errorOut)
 {
-    MLPrewarmSharedMetalPipelines();
-    dispatch_group_wait(MLSharedMetalPipelineWarmupGroup(), DISPATCH_TIME_FOREVER);
+    MLSharedMetalPipelines *pipelines = MLPrewarmSharedMetalPipelines(device);
+    if (pipelines == nil) {
+        return NO;
+    }
+    dispatch_group_wait(pipelines.warmup, DISPATCH_TIME_FOREVER);
 
-    id<MTLRenderPipelineState> blitPipeline = sSharedBlitPipelineStates[@(pixelFormat)];
-    BOOL success = (sSharedComputePipelineState != nil && blitPipeline != nil);
-    if (deviceOut != NULL) {
-        *deviceOut = MLSharedMetalDevice();
+    id<MTLRenderPipelineState> blitPipeline = pipelines.blits[@(pixelFormat)];
+    if (pipelines.compute == nil || blitPipeline == nil) {
+        if (errorOut != NULL) {
+            *errorOut = pipelines.error;
+        }
+        return NO;
     }
-    if (computePipelineOut != NULL) {
-        *computePipelineOut = sSharedComputePipelineState;
-    }
-    if (blitPipelineOut != NULL) {
-        *blitPipelineOut = blitPipeline;
-    }
-    if (!success && errorOut != NULL) {
-        *errorOut = sSharedMetalPipelineError;
-    }
-
-    return success;
+    *computePipelineOut = pipelines.compute;
+    *blitPipelineOut = blitPipeline;
+    return YES;
 }
 
 @implementation VideoDecoderRenderer {
@@ -1470,6 +1458,8 @@ static BOOL MLGetSharedMetalPipelines(MTLPixelFormat pixelFormat,
     BOOL _preparedHDRDisplaySupportsEDRPresentation;
     CGDirectDisplayID _preparedHDRDisplayID;
     BOOL _metalDrawScheduled;
+    // A draw gave up because the GPU was still busy; the next completed command buffer draws again.
+    atomic_bool _metalDrawMissed;
 
     // Held for a whole decode submission and by -stop while it tears the decoder down. The stream
     // library calls -stop before it has joined the thread that submits frames, so without this a
@@ -1715,15 +1705,35 @@ static CGDirectDisplayID getDisplayID(NSScreen* screen)
     atomic_init(&_hostHdrState, -1);
     atomic_init(&_hostHdrModeChanged, false);
     atomic_init(&_enhancedHDRMetadataChanged, false);
+    atomic_init(&_metalDrawMissed, false);
     _view = view;
     [self resetVideoParameterSetState];
-    _device = MLSharedMetalDevice();
-    if (_device != nil) {
-        MLPrewarmSharedMetalPipelines();
-    }
+    _device = MLPreferredRenderDevice();
+    MLPrewarmSharedMetalPipelines(_device);
     _vtWarmupQueue = dispatch_queue_create("std.skyhua.moonlight.video.vt-warmup", DISPATCH_QUEUE_SERIAL);
 
     return self;
+}
+
++ (BOOL)submitsDirectlyForStreamConfig:(StreamConfiguration *)config
+{
+    MLDirectSubmitInputs inputs = {
+        .rendererMode = config.videoRendererMode,
+        .immediateDecode = MLImmediateDecodeEnabled(),
+        .vsync = config.enableVsync,
+        .displaySyncMode = config.displaySyncMode,
+        .compatibilityMode = config.timingCompatibilityMode,
+        .sdrWorkaround = config.timingSdrCompatibilityWorkaround,
+        .frameInterpolation = config.frameInterpolationMode != MLRequestedVideoFrameInterpolationModeOff,
+        .bufferLevel = config.timingBufferLevel,
+        .frameQueueTarget = config.frameQueueTarget,
+    };
+    return MLShouldSubmitDirectly(inputs);
+}
+
+- (NSString *)renderGPUName
+{
+    return _device.name;
 }
 
 - (void)updateHostHDRMetadata:(const SS_HDR_METADATA *)metadata
@@ -2950,7 +2960,7 @@ static CGDirectDisplayID getDisplayID(NSScreen* screen)
     _runtimeHostKey = streamConfig.hostUUID.length > 0 ? streamConfig.hostUUID : @"__global__";
     _requestedRendererMode = (MLRequestedVideoRendererMode)MAX(0, MIN(streamConfig.videoRendererMode, MLRequestedVideoRendererModeCompatibility));
 
-    const BOOL metalAvailable = (MLSharedMetalDevice() != nil);
+    const BOOL metalAvailable = MLMetalIsAvailable();
     const BOOL enhancedSupported = metalAvailable && (!_enableHdr || MLEnhancedHDRPresentationIsSupported());
     MLActiveVideoRendererMode resolvedMode = MLActiveVideoRendererModeCompatibility;
     NSString *resolutionReason = @"compatibility requested";
@@ -3301,7 +3311,7 @@ static CGDirectDisplayID getDisplayID(NSScreen* screen)
     displayLayer = nil;
 
     if (_device == nil) {
-        _device = MLSharedMetalDevice();
+        _device = MLPreferredRenderDevice();
     }
     if (!_device) {
         Log(LOG_E, @"Failed to create Metal device");
@@ -3497,18 +3507,16 @@ static CGDirectDisplayID getDisplayID(NSScreen* screen)
 - (BOOL)loadSharedMetalPipelineForPixelFormat:(MTLPixelFormat)pixelFormat
                                         error:(NSError **)errorOut
 {
-    id<MTLDevice> sharedDevice = nil;
     id<MTLComputePipelineState> sharedComputePipeline = nil;
     id<MTLRenderPipelineState> sharedBlitPipeline = nil;
-    if (!MLGetSharedMetalPipelines(pixelFormat,
-                                   &sharedDevice,
+    if (!MLGetSharedMetalPipelines(_device,
+                                   pixelFormat,
                                    &sharedComputePipeline,
                                    &sharedBlitPipeline,
                                    errorOut)) {
         return NO;
     }
 
-    _device = sharedDevice;
     _computePipelineState = sharedComputePipeline;
     _blitRenderPipelineState = sharedBlitPipeline;
     _blitRenderPipelinePixelFormat = pixelFormat;
@@ -5397,6 +5405,7 @@ void decompressionOutputCallback(void *decompressionOutputRefCon, void *sourceFr
             int64_t waitNs = (int64_t)(MIN(4.0, frameIntervalMs * 0.5) * NSEC_PER_MSEC);
             if (dispatch_semaphore_wait(_metalInflightSemaphore, dispatch_time(DISPATCH_TIME_NOW, waitNs)) != 0) {
                 _inflightBackpressureCount += 1;
+                atomic_store(&_metalDrawMissed, true);
                 uint64_t nowMs = LiGetMillis();
                 if (_lastInflightBackpressureLogMs == 0 || nowMs - _lastInflightBackpressureLogMs >= 1000) {
                     Log(LOG_W, @"[video] Enhanced inflight backpressure count=%lu depth=%lu",
@@ -5419,8 +5428,13 @@ void decompressionOutputCallback(void *decompressionOutputRefCon, void *sourceFr
                 return;
             }
             acquiredInflightSlot = YES;
+            dispatch_semaphore_t inflightSemaphore = _metalInflightSemaphore;
             [commandBuffer addCompletedHandler:^(id<MTLCommandBuffer> _) {
-                dispatch_semaphore_signal(self->_metalInflightSemaphore);
+                dispatch_semaphore_signal(inflightSemaphore);
+                // Show the frame a busy GPU made us skip now, not when the next one arrives.
+                if (atomic_exchange(&self->_metalDrawMissed, false)) {
+                    [self requestEnhancedDraw];
+                }
             }];
         }
 
@@ -5565,8 +5579,8 @@ void decompressionOutputCallback(void *decompressionOutputRefCon, void *sourceFr
     _didLogEnhancedStartupPacing = NO;
     if (self.directSubmission) {
         // common-c owns the receive-thread lifecycle. VideoToolbox decodes
-        // asynchronously and AVSampleBufferDisplayLayer owns presentation.
-        Log(LOG_I, @"[video] Native direct submission enabled; frames no longer wait for the display-link decode tick");
+        // asynchronously; the display layer or the Metal view presents each frame as it comes out.
+        Log(LOG_I, @"[video] Direct submission enabled; frames no longer wait for the display-link decode tick");
         return;
     }
 

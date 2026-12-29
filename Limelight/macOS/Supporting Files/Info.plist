@@ -57,6 +57,8 @@
 	<true/>
 	<key>NSMainStoryboardFile</key>
 	<string>Main</string>
+	<key>NSSupportsAutomaticGraphicsSwitching</key>
+	<true/>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>SMPrivilegedExecutables</key>

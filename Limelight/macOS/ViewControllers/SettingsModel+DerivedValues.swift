@@ -849,7 +849,8 @@ extension SettingsModel {
   ) -> VideoCapabilityMatrix {
     let screen = NSScreen.main ?? NSScreen.screens.first
     let displayName = screen?.localizedName ?? ""
-    let metalAvailable = MTLCreateSystemDefaultDevice() != nil
+    // Not MTLCreateSystemDefaultDevice(): that wakes the discrete GPU of a dual-GPU Mac.
+    let metalAvailable = !MTLCopyAllDevices().isEmpty
     let hdrAvailability = displayHDRAvailability(for: screen)
     let hdr10PlusAvailability: CapabilityAvailability
     if hdrAvailability == .unavailable {

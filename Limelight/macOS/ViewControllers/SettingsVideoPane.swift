@@ -1,3 +1,4 @@
+import Metal
 import SwiftUI
 
 struct VideoView: View {
@@ -225,9 +226,16 @@ struct VideoView: View {
       if metalSelected {
         CompactVideoCapabilitySection(title: "Quality Enhancement", items: settingsModel.videoCapabilityMatrix.items.filter { $0.id.hasPrefix("enhancement.") })
       }
+      if metalSelected && RenderGPUSection.isDualGPUMac {
+        RenderGPUSection()
+      }
       VideoAdvancedSettingsSection()
 
       FormSection(title: "Frame Pacing") {
+        // The Native renderer always decodes on arrival.
+        if metalSelected {
+          ImmediateDecodeRow()
+        }
         SettingsRow(title: "Pacing") {
           Picker("", selection: $settingsModel.selectedPacingOptions) {
             ForEach(SettingsModel.pacingOptions, id: \.self) { value in
@@ -257,6 +265,40 @@ struct VideoView: View {
         ToggleCell(title: "SDR Compatibility Workaround", boolBinding: $settingsModel.timingSdrCompatibilityWorkaround)
         SettingsStatusRow(title: "Runtime", value: languageManager.localize(settingsModel.videoRuntimeStatusSummaryKey), tint: .secondary)
       }
+    }
+  }
+}
+
+/// Decode a frame when it arrives instead of at the next screen refresh (MLDirectSubmitPolicy.h).
+private struct ImmediateDecodeRow: View {
+  @AppStorage("MLImmediateDecode") private var immediateDecode = true
+
+  var body: some View {
+    ToggleCell(title: "Decode Frames Immediately", hintKey: "Immediate decode detail", boolBinding: $immediateDecode)
+  }
+}
+
+/// Which GPU of a dual-GPU Mac draws the stream (MLGPUSelection.h). One value for the whole Mac.
+private struct RenderGPUSection: View {
+  @AppStorage("MLRenderGPUPreference") private var preference = 0
+
+  static let isDualGPUMac: Bool = {
+    let builtIn = MTLCopyAllDevices().filter { !$0.isRemovable }
+    return builtIn.contains { $0.isLowPower } && builtIn.contains { !$0.isLowPower }
+  }()
+
+  private static let options = ["GPU driving the display", "Integrated GPU (cooler)", "Discrete GPU (faster)"]
+
+  private var selection: Binding<String> {
+    Binding(
+      get: { Self.options.indices.contains(preference) ? Self.options[preference] : Self.options[0] },
+      set: { preference = Self.options.firstIndex(of: $0) ?? 0 })
+  }
+
+  var body: some View {
+    FormSection(title: "Graphics Processor") {
+      SettingsChoiceRow(title: "Render With", selection: selection, options: Self.options)
+      SettingDescriptionRow(textKey: "Render GPU detail")
     }
   }
 }

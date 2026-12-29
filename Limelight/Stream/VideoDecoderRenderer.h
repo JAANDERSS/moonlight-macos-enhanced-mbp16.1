@@ -76,6 +76,10 @@ typedef struct {
 
 @property(nonatomic, assign) void *depacketizerContext;
 @property(nonatomic) BOOL directSubmission;
+// Name of the GPU the Metal renderer uses.
+@property(nonatomic, readonly) NSString *renderGPUName;
+// Should frames of this stream skip the display-link wait before decoding?
++ (BOOL)submitsDirectlyForStreamConfig:(StreamConfiguration *)config;
 @property(nonatomic) BOOL presentationSuspended;
 /// Fill the view without keeping the picture's aspect ratio (Picture Aspect: Stretch to Fill).
 @property(atomic) BOOL stretchToFill;

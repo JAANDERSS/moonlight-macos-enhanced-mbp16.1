@@ -827,7 +827,9 @@ static short HIDVirtualKeyForTypedCharacter(UniChar character) {
     self = [super init];
     if (self) {
         self.host = host;
-        self.inputQueue = dispatch_queue_create("com.moonlight.input", DISPATCH_QUEUE_SERIAL);
+        // Input must not wait behind other work when a CPU-bound stream (or a hot Mac) keeps the cores busy.
+        self.inputQueue = dispatch_queue_create("com.moonlight.input",
+            dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0));
         _pressedKeyPairs = [NSMutableDictionary dictionary];
         _pressedKeyPairsLock = [[NSLock alloc] init];
         _typedVirtualKeyCache = [NSMutableDictionary dictionary];

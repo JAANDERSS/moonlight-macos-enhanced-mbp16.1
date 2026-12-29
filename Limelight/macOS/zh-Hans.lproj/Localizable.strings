@@ -2260,3 +2260,12 @@
 "No administrator authorization response was received. Please try again." = "没有收到管理员授权响应，请重试。";
 "Administrator authorization did not complete. Confirm that this account has administrator privileges and try again." = "管理员授权未完成。请确认此账户有管理员权限后重试。";
 "The system blocked the administrator authorization request." = "系统拦截了管理员授权请求。";
+"Decode Frames Immediately" = "收到画面后立即解码";
+"Immediate decode detail" = "每帧到达后立即解码，不再等待下一次屏幕刷新，可降低延迟；网络不稳定导致画面卡顿时可关闭。启用垂直同步、高缓冲或插帧时不生效。下次串流时生效。";
+"Graphics Processor" = "图形处理器";
+"Render With" = "渲染使用";
+"GPU driving the display" = "驱动显示器的 GPU";
+"Integrated GPU (cooler)" = "集成 GPU（发热更低）";
+"Discrete GPU (faster)" = "独立 GPU（性能更高）";
+"Render GPU detail" = "使用正在驱动显示器的 GPU 可避免在两个 GPU 之间复制画面。下次串流时生效。";
+"Toggle Statistics" = "切换性能统计";
