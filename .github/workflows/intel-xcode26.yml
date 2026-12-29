@@ -15,8 +15,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  intel:
-    name: Intel
+  build:
+    name: Build
     runs-on: macos-26-intel
     env:
       SPARKLE_FEED_URL: ""
@@ -46,98 +46,30 @@ jobs:
         unzip -o xcframeworks.zip -d xcframeworks/
         ls -la xcframeworks/
 
+    # Homebrew has no ready-made meson and ninja for Intel Macs any more and builds them, and Python, from source.
     - name: Build dav1d
+      env:
+        NASM_VERSION: "3.02"
+        NASM_SHA256: 87336eba53b4acfe917424ab5d500d2b0054d9f5148d35c2273ccf2cfb712f0d
       run: |
-        brew install meson ninja nasm
-        bash scripts/build_dav1d.sh
+        tools="$RUNNER_TEMP/tools"
+        python3 -m venv "$tools"
+        "$tools/bin/pip" install --quiet meson ninja
+        cd "$RUNNER_TEMP"
+        curl -fsSL --retry 3 "https://www.nasm.us/pub/nasm/releasebuilds/$NASM_VERSION/nasm-$NASM_VERSION.tar.xz" -o nasm.tar.xz
+        echo "$NASM_SHA256  nasm.tar.xz" | shasum -a 256 -c -
+        tar -xf nasm.tar.xz
+        cd "nasm-$NASM_VERSION"
+        ./configure --prefix="$tools" >/dev/null
+        make -j"$(sysctl -n hw.ncpu)" nasm >/dev/null
+        cp nasm "$tools/bin/"
+        cd "$GITHUB_WORKSPACE"
+        PATH="$tools/bin:$PATH" bash scripts/build_dav1d.sh
 
     # Trimmed static libcrypto built from pinned, checksummed OpenSSL source for the
     # architecture of this job. There is no OpenSSL.framework; see docs/openssl-static-libcrypto.md.
     - name: Build OpenSSL libcrypto
       run: ARCHS="x86_64" bash scripts/build_openssl.sh
-
-    - name: Check libcrypto (certificates, PKCS#12, signatures, AES, HMAC, SHA, RAND)
-      run: bash tests/openssl-static/run.sh
-
-    # Plain C tests of the input logic (no hardware, no host): the free mouse virtual cursor, and when the
-    # CoreHID mouse counts as silent, and when the app asks for Input Monitoring at launch.
-    - name: Input and statistics logic tests (free mouse, CoreHID silence, Input Monitoring at launch, RTSP ANNOUNCE size, frame-rate meter)
-      run: |
-        sh tests/free-mouse-truth/run.sh
-        sh tests/corehid-silence/run.sh
-        sh tests/input-monitoring-launch/run.sh
-        sh tests/rtsp-announce-size/run.sh
-        sh tests/fps-meter/run.sh
-        sh tests/direct-submit/run.sh
-
-    # Version and tag of a test build come from the commit time; the update check offers a release by build number.
-    - name: Test build version and update check tests
-      run: |
-        sh tests/release-info/run.sh
-        sh tests/update-version-policy/run.sh
-
-    # The colour space SDR streams are shown in must be sRGB (the host desktop is sRGB-encoded), not BT.709.
-    - name: SDR presentation colour-space test
-      run: sh tests/sdr-colorspace/run.sh
-
-    # The Bonjour search must not run with the auto-discovery switch off, nor while the host list is out of sight.
-    - name: mDNS search policy tests
-      run: sh tests/mdns-policy/run.sh
-
-    # Wake must reach the first wake packet at once: the broadcast goes first, a stored "address:port" loses its port
-    # and a name is resolved off the caller's thread, so a slow DNS cannot hold the packets back (#148).
-    - name: Wake-on-LAN timing tests
-      run: sh tests/wake-on-lan/run.sh
-
-    # The stream-end "Input summary" line must be filed under the Input log category, not Stream (#87).
-    - name: Log category tests
-      run: sh tests/log-category/run.sh
-
-    # The discovery switch reader and the quiet rules (NetworkQuiet.swift) the mDNS policy relies on.
-    - name: Network quiet tests
-      run: sh tests/net-quiet/run.sh
-
-    # The AWDL stability helper: its default, when the authorization is asked for, the self-check, the stream session and
-    # every way awdl0 is given back (policy); who keeps awdl0 down inside the privileged helper (ledger).
-    - name: AWDL helper tests
-      run: |
-        sh tests/awdl-helper-policy/run.sh
-        sh tests/awdl-hold-ledger/run.sh
-
-    - name: Keyboard routing and repeat tests
-      run: |
-        sh tests/key-routing/run.sh
-        python3 tests/key-repeat/run.py
-        python3 tests/key-synthetic-command/run.py
-
-    - name: System shortcut capture tests
-      run: sh tests/system-shortcut-capture/run.sh
-
-    - name: Release mouse shortcut tests
-      run: sh tests/release-shortcut-key/run.sh
-
-    - name: Mouse button release order and GCMouse side button tests
-      run: python3 tests/mouse-release-order/run.py
-
-    # With the HID driver a pad it cannot parse (an Xbox pad over Bluetooth LE) must be taken by GameController, not dropped.
-    - name: Controller routing tests
-      run: |
-        sh tests/ds5-presence/run.sh
-        python3 tests/gc-pad-route/run.py
-        python3 tests/hid-diagnostics/run.py
-
-    - name: Stream disconnect confirmation policy
-      run: sh tests/disconnect-confirmation/run.sh
-
-    - name: Tailscale probe coalescing and CLI mode tests
-      run: sh tests/tailscale-probe/run.sh
-
-    # The two Localizable.strings files are the only text source; a description key must not show up as its own
-    # English text; every log title the viewer builds has an entry.
-    - name: Localization checks
-      run: |
-        python3 scripts/check_localization.py
-        python3 scripts/check_log_text_coverage.py
 
     - name: Configure version
       run: |
@@ -148,8 +80,10 @@ jobs:
 
     - name: Build Intel package
       run: |
+        set -o pipefail
         xcodebuild -project Moonlight.xcodeproj \
           -scheme "Moonlight for macOS" \
+          -IDEBuildingContinueBuildingAfterErrors=YES \
           -configuration Release \
           -derivedDataPath build \
           -destination "platform=macOS,arch=x86_64" \
@@ -164,7 +98,13 @@ jobs:
           UPDATE_CHANNEL="$UPDATE_CHANNEL" \
           SPARKLE_ED_PUBLIC_KEY="$SPARKLE_ED_PUBLIC_KEY" \
           SPARKLE_FEED_URL="$SPARKLE_FEED_URL" \
-          build
+          build > build.log 2>&1 && exit 0
+        # Every compile error of this build, on the run's summary page.
+        grep -E "(error|Undefined symbols|ld: ).*" build.log | sort -u | head -40 | sed "s|$GITHUB_WORKSPACE/||" | while IFS= read -r line; do
+          echo "::error::$line"
+        done || true
+        tail -60 build.log
+        exit 1
 
     - name: Verify x86_64 binary slices
       run: |
@@ -275,20 +215,8 @@ jobs:
 
     - name: Create x86_64 DMG
       run: |
-        brew install create-dmg || true
-
-        create-dmg \
-          --volname "Moonlight macOS Enhanced (x86_64)" \
-          --volicon "dist/app/MoonlightEnhanced.app/Contents/Resources/AppIcon.icns" \
-          --window-pos 200 120 \
-          --window-size 600 400 \
-          --icon-size 100 \
-          --icon "MoonlightEnhanced.app" 150 185 \
-          --hide-extension "MoonlightEnhanced.app" \
-          --app-drop-link 450 185 \
-          "dist/Moonlight-macOS-Enhanced-x86_64.dmg" \
-          "dist/app/MoonlightEnhanced.app" || \
-        hdiutil create -volname "Moonlight-x86_64" -srcfolder "dist/app/MoonlightEnhanced.app" -ov -format UDZO "dist/Moonlight-macOS-Enhanced-x86_64.dmg"
+        ln -s /Applications dist/app/Applications
+        hdiutil create -volname "Moonlight Enhanced Intel" -srcfolder dist/app -ov -format UDZO "dist/Moonlight-macOS-Enhanced-x86_64.dmg"
 
     - name: Report x86_64 package sizes
       run: |
@@ -323,3 +251,105 @@ jobs:
         name: Moonlight-macOS-dmg-x86_64
         path: dist/Moonlight-macOS-Enhanced-x86_64.dmg
         if-no-files-found: error
+
+  tests:
+    name: Tests
+    runs-on: macos-26-intel
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v6
+      with:
+        submodules: recursive
+        fetch-depth: 0
+
+    - name: Select Xcode 26.6
+      run: sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+
+    # Trimmed static libcrypto built from pinned, checksummed OpenSSL source for the
+    # architecture of this job. There is no OpenSSL.framework; see docs/openssl-static-libcrypto.md.
+    - name: Build OpenSSL libcrypto
+      run: ARCHS="x86_64" bash scripts/build_openssl.sh
+
+    - name: Check libcrypto (certificates, PKCS#12, signatures, AES, HMAC, SHA, RAND)
+      run: bash tests/openssl-static/run.sh
+
+    # Plain C tests of the input logic (no hardware, no host): the free mouse virtual cursor, and when the
+    # CoreHID mouse counts as silent, and when the app asks for Input Monitoring at launch.
+    - name: Input and statistics logic tests (free mouse, CoreHID silence, Input Monitoring at launch, RTSP ANNOUNCE size, frame-rate meter)
+      run: |
+        sh tests/free-mouse-truth/run.sh
+        sh tests/corehid-silence/run.sh
+        sh tests/input-monitoring-launch/run.sh
+        sh tests/rtsp-announce-size/run.sh
+        sh tests/fps-meter/run.sh
+        sh tests/direct-submit/run.sh
+
+    # Version and tag of a test build come from the commit time; the update check offers a release by build number.
+    - name: Test build version and update check tests
+      run: |
+        sh tests/release-info/run.sh
+        sh tests/update-version-policy/run.sh
+
+    # The colour space SDR streams are shown in must be sRGB (the host desktop is sRGB-encoded), not BT.709.
+    - name: SDR presentation colour-space test
+      run: sh tests/sdr-colorspace/run.sh
+
+    # The Bonjour search must not run with the auto-discovery switch off, nor while the host list is out of sight.
+    - name: mDNS search policy tests
+      run: sh tests/mdns-policy/run.sh
+
+    # Wake must reach the first wake packet at once: the broadcast goes first, a stored "address:port" loses its port
+    # and a name is resolved off the caller's thread, so a slow DNS cannot hold the packets back (#148).
+    - name: Wake-on-LAN timing tests
+      run: sh tests/wake-on-lan/run.sh
+
+    # The stream-end "Input summary" line must be filed under the Input log category, not Stream (#87).
+    - name: Log category tests
+      run: sh tests/log-category/run.sh
+
+    # The discovery switch reader and the quiet rules (NetworkQuiet.swift) the mDNS policy relies on.
+    - name: Network quiet tests
+      run: sh tests/net-quiet/run.sh
+
+    # The AWDL stability helper: its default, when the authorization is asked for, the self-check, the stream session and
+    # every way awdl0 is given back (policy); who keeps awdl0 down inside the privileged helper (ledger).
+    - name: AWDL helper tests
+      run: |
+        sh tests/awdl-helper-policy/run.sh
+        sh tests/awdl-hold-ledger/run.sh
+
+    - name: Keyboard routing and repeat tests
+      run: |
+        sh tests/key-routing/run.sh
+        python3 tests/key-repeat/run.py
+        python3 tests/key-synthetic-command/run.py
+
+    - name: System shortcut capture tests
+      run: sh tests/system-shortcut-capture/run.sh
+
+    - name: Release mouse shortcut tests
+      run: sh tests/release-shortcut-key/run.sh
+
+    - name: Mouse button release order and GCMouse side button tests
+      run: python3 tests/mouse-release-order/run.py
+
+    # With the HID driver a pad it cannot parse (an Xbox pad over Bluetooth LE) must be taken by GameController, not dropped.
+    - name: Controller routing tests
+      run: |
+        sh tests/ds5-presence/run.sh
+        python3 tests/gc-pad-route/run.py
+        python3 tests/hid-diagnostics/run.py
+
+    - name: Stream disconnect confirmation policy
+      run: sh tests/disconnect-confirmation/run.sh
+
+    - name: Tailscale probe coalescing and CLI mode tests
+      run: sh tests/tailscale-probe/run.sh
+
+    # The two Localizable.strings files are the only text source; a description key must not show up as its own
+    # English text; every log title the viewer builds has an entry.
+    - name: Localization checks
+      run: |
+        python3 scripts/check_localization.py
+        python3 scripts/check_log_text_coverage.py
