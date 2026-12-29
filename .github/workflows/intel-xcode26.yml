@@ -1,6 +1,6 @@
 name: Intel build (Xcode 26)
 
-# The Intel package alone, on the standard macOS 26 image. MLTouchSDKCompat.h covers the macOS 27 SDK symbols.
+# The Intel package alone, on the Intel macOS 26 image (the Apple Silicon ones are often out of capacity). MLTouchSDKCompat.h covers the macOS 27 SDK symbols.
 
 on:
   push:
@@ -17,7 +17,7 @@ concurrency:
 jobs:
   intel:
     name: Intel
-    runs-on: macos-26
+    runs-on: macos-26-intel
     env:
       SPARKLE_FEED_URL: ""
       SPARKLE_ED_PUBLIC_KEY: ""
