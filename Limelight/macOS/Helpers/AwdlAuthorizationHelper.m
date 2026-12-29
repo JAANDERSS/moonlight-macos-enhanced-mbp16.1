@@ -17,7 +17,7 @@ static NSTimeInterval const MLAwdlPrivilegedHelperVersionTimeout = 2.0;
 + (NSString *)helperLabel {
     NSString *bundleIdentifier = [[NSBundle mainBundle] bundleIdentifier];
     if (bundleIdentifier.length == 0) {
-        return [@"std.skyhua.MoonlightMacEnhanced" stringByAppendingString:MLAwdlPrivilegedHelperSuffix];
+        return [@"local.moonlightenhanced.intel" stringByAppendingString:MLAwdlPrivilegedHelperSuffix];
     }
     return [bundleIdentifier stringByAppendingString:MLAwdlPrivilegedHelperSuffix];
 }

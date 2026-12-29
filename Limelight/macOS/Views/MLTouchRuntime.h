@@ -76,7 +76,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @end
 
-/// The os_log used by everything touch: subsystem std.skyhua.MoonlightMacEnhanced, category touch.
+/// The os_log used by everything touch: subsystem local.moonlightenhanced.intel, category touch.
 FOUNDATION_EXPORT os_log_t MLTouchLog(void);
 
 NS_ASSUME_NONNULL_END

@@ -41,7 +41,7 @@ def main() -> None:
                         str(args.keychain)], check=True)
     app = args.app.resolve()
     info = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
-    if app.suffix != '.app' or info.get('CFBundleIdentifier') != 'std.skyhua.MoonlightMacEnhanced':
+    if app.suffix != '.app' or info.get('CFBundleIdentifier') != 'local.moonlightenhanced.intel':
         raise SystemExit('Expected the enhanced application bundle.')
     main_binary = (app / 'Contents/MacOS' / info['CFBundleExecutable']).resolve()
     binaries: list[Path] = []

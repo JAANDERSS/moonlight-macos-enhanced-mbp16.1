@@ -16,7 +16,7 @@ os_log_t MLTouchLog(void) {
     static os_log_t log;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        log = os_log_create("std.skyhua.MoonlightMacEnhanced", "touch");
+        log = os_log_create("local.moonlightenhanced.intel", "touch");
     });
     return log;
 }

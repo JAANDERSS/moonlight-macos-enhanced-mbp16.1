@@ -52,9 +52,9 @@
 	<key>SUFeedURL</key>
 	<string>$(SPARKLE_FEED_URL)</string>
 	<key>SUPublicEDKey</key>
-	<string>$(SPARKLE_ED_PUBLIC_KEY)</string>
+	<string></string>
 	<key>SUEnableAutomaticChecks</key>
-	<true/>
+	<false/>
 	<key>NSMainStoryboardFile</key>
 	<string>Main</string>
 	<key>NSSupportsAutomaticGraphicsSwitching</key>
@@ -63,7 +63,7 @@
 	<string>NSApplication</string>
 	<key>SMPrivilegedExecutables</key>
 	<dict>
-		<key>std.skyhua.MoonlightMacEnhanced.AwdlPrivilegedHelper</key>
+		<key>local.moonlightenhanced.intel.AwdlPrivilegedHelper</key>
 		<string>identifier &quot;$(PRODUCT_BUNDLE_IDENTIFIER).AwdlPrivilegedHelper&quot; and anchor apple generic and certificate leaf[subject.CN] = &quot;$(EXPANDED_CODE_SIGN_IDENTITY_NAME)&quot; and certificate 1[field.1.2.840.113635.100.6.2.1] exists</string>
 	</dict>
 </dict>

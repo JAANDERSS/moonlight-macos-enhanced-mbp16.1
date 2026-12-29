@@ -152,7 +152,7 @@ final class AwdlHelperManager: NSObject, ObservableObject {
     /// Before the default-on release the marker was a UserDefaults flag.
     private static let legacyPendingRestoreKey = "networkCompatibility.awdlHelperPendingRestore"
     private static let helperSuffix = ".AwdlPrivilegedHelper"
-    private static let helperFallbackLabel = "std.skyhua.MoonlightMacEnhanced.AwdlPrivilegedHelper"
+    private static let helperFallbackLabel = "local.moonlightenhanced.intel.AwdlPrivilegedHelper"
 
     /// Everything that talks to the helper or changes awdl0 runs here, one at a time. Never held while the authorization
     /// dialog is up (that runs on `installQueue`), so a stream can still end and give awdl0 back.
@@ -260,7 +260,7 @@ final class AwdlHelperManager: NSObject, ObservableObject {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
         return base
-            .appendingPathComponent(Bundle.main.bundleIdentifier ?? "std.skyhua.MoonlightMacEnhanced", isDirectory: true)
+            .appendingPathComponent(Bundle.main.bundleIdentifier ?? "local.moonlightenhanced.intel", isDirectory: true)
             .appendingPathComponent("awdl-restore-pending")
     }
 

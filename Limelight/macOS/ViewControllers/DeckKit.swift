@@ -278,7 +278,7 @@ public final class DeckVariant: NSObject {
       return value
     }
     // The computer-first home (A0) is the home. The only stored value that counts is the escape hatch:
-    //   defaults write std.skyhua.MoonlightMacEnhanced MLConceptVariant classic
+    //   defaults write local.moonlightenhanced.intel MLConceptVariant classic
     // Anything else a concept build once wrote there (A, A1, A3, B) is ignored, so an old value cannot
     // bring back the host-list page.
     if UserDefaults.standard.string(forKey: "MLConceptVariant") == "classic" {
@@ -451,7 +451,7 @@ enum DeckFactsStore {
 
   static func iconImageURL(_ uuid: String) -> URL {
     let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? URL(fileURLWithPath: NSTemporaryDirectory())
-    return base.appendingPathComponent("Moonlight/HostIcons/\(uuid).png")
+    return base.appendingPathComponent("MoonlightEnhancedIntel/HostIcons/\(uuid).png")
   }
 
   /// What a Foundation Sunshine host reports in /serverinfo (FsCapabilityVersion and friends).

@@ -2,7 +2,7 @@
 //  MLLaunchTrace.h
 //  A launch trace that stays in release builds: which content view controllers are installed into the
 //  main window and every transition between them, with a monotonic time since the process started.
-//    log show --predicate 'subsystem == "std.skyhua.MoonlightMacEnhanced" AND category == "launch"' --last 5m
+//    log show --predicate 'subsystem == "local.moonlightenhanced.intel" AND category == "launch"' --last 5m
 //
 #import <Foundation/Foundation.h>
 

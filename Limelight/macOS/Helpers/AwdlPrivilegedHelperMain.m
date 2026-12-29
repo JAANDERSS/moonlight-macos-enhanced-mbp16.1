@@ -5,7 +5,7 @@
 #import "AwdlHoldLedger.h"
 #import "AwdlPrivilegedHelperProtocol.h"
 
-static NSString * const MLAwdlPrivilegedHelperFallbackLabel = @"std.skyhua.MoonlightMacEnhanced.AwdlPrivilegedHelper";
+static NSString * const MLAwdlPrivilegedHelperFallbackLabel = @"local.moonlightenhanced.intel.AwdlPrivilegedHelper";
 
 static NSString *MLAwdlPrivilegedHelperServiceLabel(void) {
     NSString *bundleIdentifier = [[NSBundle mainBundle] bundleIdentifier];
@@ -18,7 +18,7 @@ static NSString *MLAwdlAuthorizedClientBundleIdentifier(void) {
         return [helperLabel stringByReplacingOccurrencesOfString:@".AwdlPrivilegedHelper" withString:@""];
     }
 
-    return @"std.skyhua.MoonlightMacEnhanced";
+    return @"local.moonlightenhanced.intel";
 }
 
 static int MLAwdlRunTask(NSString *launchPath, NSArray<NSString *> *arguments, NSString **stdoutText, NSString **stderrText) {

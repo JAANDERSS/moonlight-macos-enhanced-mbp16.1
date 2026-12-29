@@ -233,7 +233,7 @@ jobs:
           exit 1
         fi
         main_binary="build/Build/Products/Release/MoonlightEnhanced.app/Contents/MacOS/MoonlightEnhanced"
-        helper_binary="build/Build/Products/Release/MoonlightEnhanced.app/Contents/Library/LaunchServices/std.skyhua.MoonlightMacEnhanced.AwdlPrivilegedHelper"
+        helper_binary="build/Build/Products/Release/MoonlightEnhanced.app/Contents/Library/LaunchServices/local.moonlightenhanced.intel.AwdlPrivilegedHelper"
 
         lipo -info "$main_binary"
         file "$main_binary"
@@ -486,7 +486,7 @@ jobs:
     - name: Verify universal binary slices
       run: |
         main_binary="dist/universal/MoonlightEnhanced.app/Contents/MacOS/MoonlightEnhanced"
-        helper_binary="dist/universal/MoonlightEnhanced.app/Contents/Library/LaunchServices/std.skyhua.MoonlightMacEnhanced.AwdlPrivilegedHelper"
+        helper_binary="dist/universal/MoonlightEnhanced.app/Contents/Library/LaunchServices/local.moonlightenhanced.intel.AwdlPrivilegedHelper"
 
         lipo -info "$main_binary"
         lipo -info "$helper_binary"

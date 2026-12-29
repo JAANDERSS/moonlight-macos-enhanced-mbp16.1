@@ -152,7 +152,7 @@ private final class StartupOverlayView: NSView {
     guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
     else { return nil }
     let safe = { (value: String) in value.filter { $0.isLetter || $0.isNumber || $0 == "-" } }
-    return support.appendingPathComponent("Moonlight/LastFrames", isDirectory: true)
+    return support.appendingPathComponent("MoonlightEnhancedIntel/LastFrames", isDirectory: true)
       .appendingPathComponent("\(safe(host))-\(safe(app)).jpg")
   }
 

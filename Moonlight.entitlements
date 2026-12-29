@@ -6,7 +6,7 @@
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.std.skyhua.MoonlightMacEnhanced</string>
+		<string>group.local.moonlightenhanced.intel</string>
 	</array>
 </dict>
 </plist>

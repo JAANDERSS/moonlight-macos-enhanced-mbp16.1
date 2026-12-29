@@ -636,7 +636,7 @@ static BOOL FrameWatchHasOldPage(NSView *v) {
         if (thumb != nil && [lastFrameHosts containsString:m[@"uuid"]]) {
             // the client's own last frame of the desktop (app id 1), where StreamBackdropStore keeps it
             NSString *dir = [NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject
-                             stringByAppendingPathComponent:@"Moonlight/LastFrames"];
+                             stringByAppendingPathComponent:@"MoonlightEnhancedIntel/LastFrames"];
             [[NSFileManager defaultManager] createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
             NSMutableString *safeHost = [NSMutableString string];
             for (NSUInteger i = 0; i < [m[@"uuid"] length]; i++) {
