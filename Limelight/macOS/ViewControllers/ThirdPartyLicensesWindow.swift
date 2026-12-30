@@ -42,8 +42,8 @@ struct ThirdPartyLicenseData: Decodable {
 struct ThirdPartyLicensesView: View {
   let data: ThirdPartyLicenseData
   @ObservedObject private var languageManager = LanguageManager.shared
-  @State private var query: String
-  @State private var selection: String?
+  @SwiftUI.State private var query: String
+  @SwiftUI.State private var selection: String?
 
   init(data: ThirdPartyLicenseData, initialSelection: String? = nil, initialQuery: String = "") {
     self.data = data

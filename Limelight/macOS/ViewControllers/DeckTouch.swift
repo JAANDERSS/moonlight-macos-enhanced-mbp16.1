@@ -133,7 +133,9 @@ final class DeckTouchLongPress: NSObject, NSGestureRecognizerDelegate {
     press.allowedTouchTypes = .direct
     press.minimumPressDuration = 0.45
     press.allowableMovement = 10
+    #if compiler(>=6.4)  // Xcode 27: the macOS 26 SDK has no such property
     press.isCancellableByScrollGesture = true   // a finger that starts scrolling is not a press
+    #endif
     press.delegate = self
     content.addGestureRecognizer(press)
   }

@@ -707,7 +707,7 @@ private struct MouseTuningSettingsSection: View {
 /// client-owned keys of the host's tuning catalog.
 private struct DualSenseSettingsSections: View {
   /// Bumped when the user cancels the Full Bluetooth Haptics warning, so the switch is rebuilt off.
-  @State private var fullVibrationRedraw = 0
+  @SwiftUI.State private var fullVibrationRedraw = 0
   @EnvironmentObject private var settingsModel: SettingsModel
   @ObservedObject private var languageManager = LanguageManager.shared
 
