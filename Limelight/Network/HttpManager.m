@@ -7,6 +7,7 @@
 //
 
 #import "HttpManager.h"
+#include <time.h>
 #import "HttpRequest.h"
 #import "CryptoManager.h"
 #import "TemporaryApp.h"
