@@ -100,10 +100,11 @@ jobs:
           SPARKLE_FEED_URL="$SPARKLE_FEED_URL" \
           build > build.log 2>&1 && exit 0
         # Every compile error of this build, on the run's summary page.
-        grep -E "(error|Undefined symbols|ld: ).*" build.log | sort -u | head -40 | sed "s|$GITHUB_WORKSPACE/||" | while IFS= read -r line; do
-          echo "::error::$line"
-        done || true
-        tail -60 build.log
+        grep -E "^[^ ].*:[0-9]+:[0-9]+: (fatal )?error: |^error: |^ld: |^Undefined symbols|^  \".*referenced from" build.log | sed "s|$GITHUB_WORKSPACE/||" | sort -u > errors.txt || true
+        tail -30 build.log | cut -c1-300
+        echo "=== $(wc -l < errors.txt) distinct errors"
+        cut -c1-400 errors.txt | head -150
+        head -10 errors.txt | cut -c1-400 | sed 's/^/::error::/'
         exit 1
 
     - name: Verify x86_64 binary slices
